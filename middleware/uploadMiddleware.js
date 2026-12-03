@@ -8,14 +8,21 @@ import { fileURLToPath } from 'url';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const isServerless = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const isServerless = Boolean(
+  process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME
+);
 
 export const UPLOADS_DIR = isServerless
   ? path.join(os.tmpdir(), 'foliocraft-uploads')
   : path.resolve(__dirname, '../uploads');
 
-if (!fs.existsSync(UPLOADS_DIR)) {
-  fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+export function ensureUploadsDir() {
+  if (!fs.existsSync(UPLOADS_DIR)) {
+    fs.mkdirSync(UPLOADS_DIR, { recursive: true });
+  }
+  return UPLOADS_DIR;
 }
 
 const MIME_TO_EXT = {
@@ -27,7 +34,11 @@ const MIME_TO_EXT = {
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => {
-    cb(null, UPLOADS_DIR);
+    try {
+      cb(null, ensureUploadsDir());
+    } catch (err) {
+      cb(err, '');
+    }
   },
   filename: (_req, file, cb) => {
     const ext = MIME_TO_EXT[file.mimetype] || '.jpg';

@@ -1,5 +1,6 @@
 import crypto from 'crypto';
 import fs from 'fs';
+import os from 'os';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import mongoose from 'mongoose';
@@ -9,7 +10,14 @@ import User from '../models/User.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
-const DATA_DIR = path.resolve(__dirname, '../.data');
+const isServerless = Boolean(
+  process.env.VERCEL ||
+    process.env.VERCEL_ENV ||
+    process.env.AWS_LAMBDA_FUNCTION_NAME
+);
+const DATA_DIR = isServerless
+  ? path.join(os.tmpdir(), 'foliocraft-data')
+  : path.resolve(__dirname, '../.data');
 const STORE_PATH = path.resolve(DATA_DIR, 'store.json');
 
 function ensureStore() {
